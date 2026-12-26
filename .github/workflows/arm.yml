@@ -12,18 +12,18 @@ jobs:
           nproc
           free -h
           df -h /
-      - name: Start SSH (tmate, key only)
+      - name: Start SSH (bore tunnel, key only)
         run: |
-          curl -fsSL https://github.com/tmate-io/tmate/releases/download/2.4.0/tmate-2.4.0-static-linux-arm64v8.tar.xz -o /tmp/tmate.tar.xz
-          tar -xJf /tmp/tmate.tar.xz -C /tmp
-          sudo install -m 755 /tmp/tmate-2.4.0-static-linux-arm64v8/tmate /usr/local/bin/tmate
-          tmate -V
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF9UVvqVrgPmrM6pvUw/q4H9yiyAf6W7k//IHlNmQruj arm64-test-ephemeral' > ~/.ssh/authorized_keys
           chmod 600 ~/.ssh/authorized_keys
-          tmate -S /tmp/tmate.sock new-session -d
-          tmate -S /tmp/tmate.sock wait tmate-ready
+          sudo ssh-keygen -A
+          sudo mkdir -p /run/sshd
+          sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=no -o PubkeyAuthentication=yes -o PermitRootLogin=no
+          curl -fsSL https://github.com/ekzhang/bore/releases/download/v0.5.2/bore-v0.5.2-aarch64-unknown-linux-musl.tar.gz -o /tmp/bore.tar.gz
+          tar -xzf /tmp/bore.tar.gz -C /tmp
           echo "=== SSH CONNECTION ==="
-          tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}'
-          echo "=== END ==="
+          echo "ssh -i id_ed25519 -p <PORT> runner@bore.pub"
+          echo "=== BORE LOG BELOW, PORT IS IN listening at bore.pub:<PORT> ==="
+          /tmp/bore local 2222 --to bore.pub &
           sleep 21540
