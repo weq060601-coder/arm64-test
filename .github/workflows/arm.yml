@@ -12,17 +12,18 @@ jobs:
           nproc
           free -h
           df -h /
-      - name: Start SSH (cloudflared tunnel, key only)
+      - name: Start web terminal (ttyd, password)
+        env:
+          TTYD_PASS: ${{ secrets.TTYD_PASS }}
         run: |
-          mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF9UVvqVrgPmrM6pvUw/q4H9yiyAf6W7k//IHlNmQruj arm64-test-ephemeral' > ~/.ssh/authorized_keys
-          chmod 600 ~/.ssh/authorized_keys
-          sudo ssh-keygen -A
-          sudo mkdir -p /run/sshd
-          sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=no -o PubkeyAuthentication=yes -o PermitRootLogin=no
+          curl -fsSL https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.aarch64 -o /tmp/ttyd
+          chmod +x /tmp/ttyd
+          /tmp/ttyd --version
           curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64 -o /tmp/cloudflared
           chmod +x /tmp/cloudflared
-          /tmp/cloudflared --version
+          /tmp/ttyd -p 7681 -c "fa:$TTYD_PASS" -W bash &
+          sleep 2
+          curl -s -o /dev/null -w "ttyd local http code: %{http_code}\n" http://localhost:7681/
           echo "=== TUNNEL LOG BELOW, URL IS https://<random>.trycloudflare.com ==="
-          /tmp/cloudflared tunnel --protocol http2 --url ssh://localhost:2222 &
+          /tmp/cloudflared tunnel --protocol http2 --url http://localhost:7681 &
           sleep 21540
