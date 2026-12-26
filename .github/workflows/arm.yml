@@ -1,0 +1,26 @@
+name: arm64-ssh
+on:
+  workflow_dispatch:
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 360
+    steps:
+      - name: Show machine info
+        run: |
+          uname -a
+          nproc
+          free -h
+          df -h /
+      - name: Start SSH (tmate, key only)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tmate
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF9UVvqVrgPmrM6pvUw/q4H9yiyAf6W7k//IHlNmQruj arm64-test-ephemeral' > ~/.ssh/authorized_keys
+          chmod 600 ~/.ssh/authorized_keys
+          tmate -S /tmp/tmate.sock new-session -d
+          tmate -S /tmp/tmate.sock wait tmate-ready
+          echo "=== SSH CONNECTION ==="
+          tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}'
+          echo "=== END ==="
+          sleep 21540
