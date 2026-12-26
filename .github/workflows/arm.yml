@@ -12,7 +12,7 @@ jobs:
           nproc
           free -h
           df -h /
-      - name: Start SSH (bore tunnel, key only)
+      - name: Start SSH (cloudflared tunnel, key only)
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF9UVvqVrgPmrM6pvUw/q4H9yiyAf6W7k//IHlNmQruj arm64-test-ephemeral' > ~/.ssh/authorized_keys
@@ -20,10 +20,9 @@ jobs:
           sudo ssh-keygen -A
           sudo mkdir -p /run/sshd
           sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=no -o PubkeyAuthentication=yes -o PermitRootLogin=no
-          curl -fsSL https://github.com/ekzhang/bore/releases/download/v0.5.2/bore-v0.5.2-aarch64-unknown-linux-musl.tar.gz -o /tmp/bore.tar.gz
-          tar -xzf /tmp/bore.tar.gz -C /tmp
-          echo "=== SSH CONNECTION ==="
-          echo "ssh -i id_ed25519 -p <PORT> runner@bore.pub"
-          echo "=== BORE LOG BELOW, PORT IS IN listening at bore.pub:<PORT> ==="
-          /tmp/bore local 2222 --to bore.pub &
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64 -o /tmp/cloudflared
+          chmod +x /tmp/cloudflared
+          /tmp/cloudflared --version
+          echo "=== TUNNEL LOG BELOW, URL IS https://<random>.trycloudflare.com ==="
+          /tmp/cloudflared tunnel --protocol http2 --url ssh://localhost:2222 &
           sleep 21540
